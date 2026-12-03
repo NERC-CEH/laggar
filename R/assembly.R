@@ -6,20 +6,42 @@
 #' @param minindex Minimum index, ignored if \code{index_seq} specified
 #' @param maxindex Maximum index, ignored if \code{index_seq} specified
 #' @param incindex index increment, ignored if \code{index_seq} specified
+#' @param index2_seq Sequence of index values used to create the second index of
+#'    the covariate matrix
+#' @param minindex2 Minimum index for second index, ignored if \code{index2_seq} specified
+#' @param maxindex2 Maximum index for second index, ignored if \code{index2_seq} specified
+#' @param incindex2 index increment for second index, ignored if \code{index2_seq} specified
 #'
 #' @returns list
 #' @export
 #'
 lg_assembly <- function(response, covariate,
                         index_seq = NULL,
-                        minindex = NULL, maxindex = NULL, incindex = NULL){
+                        minindex = NULL, maxindex = NULL, incindex = NULL,
+                        index2_seq = NULL,
+                        minindex2 = NULL, maxindex2 = NULL, incindex2 = NULL){
   index <- .index_check(minindex = minindex, maxindex = maxindex,
                         incindex = incindex, index_seq = index_seq)
-  if(length(index) != ncol(covariate)){
+  if(any(c(is.null(minindex2),is.null(maxindex2),is.null(incindex2))) & is.null(index2_seq)){
+    ind2 <- FALSE
+  } else {
+    ind2 <- TRUE
+    index2 <- .index_check(minindex = minindex2, maxindex = maxindex2,
+                           incindex = incindex2, index_seq = index2_seq)
+  }
+  if(length(index) != ncol(covariate) & isFALSE(ind2)){
     warning(paste("Index sequence must be of the same length as the number of",
                   "columns within the covariate matrix. Replacing the supplied",
                   "index with a sequence from 1 to",ncol(covariate)))
     index <- seq(1,ncol(covariate))
+  } else{
+    if(isTRUE(ind2)){
+      if(ncol(covariate) != (length(index)*length(index2))){
+        stop(paste0("The number of columns of the covariate matrix must equal",
+                    "the length of the first index sequence * the length of the",
+                    "second index sequence."))
+      }
+    }
   }
   # checks
   # check if response is a numeric vector
@@ -58,14 +80,31 @@ lg_assembly <- function(response, covariate,
   response <- response[notna_index]
   covariate <- covariate[notna_index,]
 
-  index_matrix <- matrix(index,
-                        nrow = nrow(covariate),
-                        ncol = ncol(covariate),
-                        byrow = TRUE)
-
-  data_list <- list(response = response,
+  if(isFALSE(ind2)){
+    index_matrix <- matrix(index,
+                           nrow = nrow(covariate),
+                           ncol = ncol(covariate),
+                           byrow = TRUE)
+    data_list <- list(response = response,
                     covariate = covariate,
                     index = index_matrix)
+  } else{
+    index_matrix1 <- matrix(index,
+             nrow = nrow(covariate),
+             ncol = ncol(covariate),
+             byrow = TRUE)
+    index_matrix2 <- matrix(rep(index2, each = length(index)),
+                            nrow = nrow(covariate),
+                            ncol = ncol(covariate),
+                            byrow=TRUE)
+
+    data_list <- list(response = response,
+                      covariate = covariate,
+                      index1 = index_matrix1,
+                      index2 = index_matrix2)
+  }
+
+
 
   return(data_list)
 

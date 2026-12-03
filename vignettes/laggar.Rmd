@@ -209,3 +209,53 @@ summary(modfit)
 plot(modfit)
 ```
 
+
+# 3D Raster data
+
+## Simulate data
+
+```{r}
+r <- terra::rast(vect(boundary), nrow = 100, ncol = 100, nlyrs = 7, vals = 1, crs = "EPSG:32630")
+renv <- simulate_data(x = r, n = 7, scale = 0.8, intensity = 22, sd = 1)
+names(renv) <- names(r)
+```
+
+
+## Data prep
+
+```{r}
+rast_sum <- lg_rast(x = seedtraps,
+                    y = renv,
+                    func = "mean",
+                    dist_seq = dist_seq, mindist = NULL, maxdist = NULL, incdist = NULL,
+                    plot_doughnuts = TRUE, object_n = c(1, 10, 20), bg_layer = renv)
+```
+
+
+```{r}
+lgr <- lg_assembly(response = growth_rate, 
+                   covariate = rast_sum$value_parea, 
+                   index_seq = dist_seq, index2_seq = 1:7)
+```
+
+
+```{r}
+lg_plot(lgr, index = "index1")
+```
+
+
+## Model
+
+
+```{r}
+modfit <- gam(response ~ te(index1, index2, by = covariate),
+              data = lgr, method = "REML")
+```
+
+```{r}
+summary(modfit)
+```
+
+```{r}
+plot(modfit, scheme = 2)
+```

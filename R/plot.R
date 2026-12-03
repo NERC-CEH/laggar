@@ -6,6 +6,7 @@
 #' @param response string giving the name of the column with the response in it
 #' @param covariate string giving the name of the matrix-column with covariate values in it
 #' @param index string giving the name of the matrix-column with index values in it
+#' @param index2 string giving the name of the matrix-column with the second index values in it
 #' @param widths the widths of the different plots
 #' @param ... Other arguments passed to [patchwork::wrap_plots()]
 #'
@@ -63,14 +64,21 @@ lg_plot.data.frame <- function(data, response = "response",
 #' @export
 lg_plot.list <- function(data, response = "response",
                          covariate = "covariate",
-                         index = "index",
+                         index = "index", index2 = "index2",
                          widths = c(0.1, 0.5, 0.5), ...){
   if(any(!c(response, covariate, index) %in% names(data))){
     fl <- !c(response, covariate, index) %in% names(data)
     stop(paste(paste(c(response, covariate, index)[fl], collapse = ", "),
                "is not a named part of data"))
   }
-
+  if(index2 %in% names(data)){
+    ind2 <- TRUE
+  } else {
+    if(length(data)>3){
+      message("ignoring index2 as not within names of data")
+    }
+    ind2 <- FALSE
+  }
 
   # re-arrange the data to be ggplot2-compatible
   covdata <- as.data.frame(data[[covariate]])
@@ -91,16 +99,31 @@ lg_plot.list <- function(data, response = "response",
                                  values_to = index, names_to = "mo")
   inddata$mo <- as.numeric(sub(index, "", inddata$mo))
 
+  if(isTRUE(ind2)){
+    inddata2 <- as.data.frame(data[[index2]])
+    colnames(inddata2) <- paste0(index2,1:ncol(inddata2))
+    inddata2$.sample_id <- 1:nrow(respdf)
+    inddata2 <- tidyr::pivot_longer(inddata2, !".sample_id",
+                                    values_to = index2, names_to = "mo")
+    inddata2$mo <- as.numeric(sub(index2, "", inddata2$mo))
+
+  } else{
+    inddata2 <- NULL
+    index2 <- NULL
+  }
+
   respdf$.x <- 1
   .make_plot(respdata = respdf, response = "resp",
              covdata = covdata, covariate = covariate,
              inddata = inddata, index = index,
+             inddata2 = inddata2, index2 = index2, ind2 = ind2,
              widths = widths, ...)
 }
 
 .make_plot <- function(respdata, response,
                        covdata, covariate,
-                       inddata, index, widths, ...){
+                       inddata, index, widths,
+                       inddata2, index2, ind2, ...){
   pl <- list(ggplot2::ggplot(respdata) +
                ggplot2::geom_tile(ggplot2::aes(x=.data[[".x"]], y=.data[[".sample_id"]],
                                                fill=.data[[response]])) +
@@ -131,6 +154,18 @@ lg_plot.list <- function(data, response = "response",
                ggplot2::theme_minimal() +
                ggplot2::theme(legend.position="bottom",
                               axis.text.y=ggplot2::element_blank()))
+  if(isTRUE(ind2)){
+    pl[[4]] <-  ggplot2::ggplot(inddata2) +
+      ggplot2::geom_tile(ggplot2::aes(x=.data[["mo"]], y=.data[[".sample_id"]],
+                                      fill=.data[[index2]])) +
+      ggplot2::scale_fill_viridis_c() +
+      ggplot2::scale_x_continuous(expand=ggplot2::expansion(0)) +
+      ggplot2::scale_y_continuous(expand=ggplot2::expansion(0)) +
+      ggplot2::labs(x=index2, y="") +
+      ggplot2::theme_minimal() +
+      ggplot2::theme(legend.position="bottom",
+                     axis.text.y=ggplot2::element_blank())
+  }
 
-  patchwork::wrap_plots(pl, ncol=3, widths=widths, ...)
+  patchwork::wrap_plots(pl, ncol=length(pl), widths=widths, ...)
 }

@@ -8,10 +8,11 @@ values_within_dist_rast(
   x,
   y,
   dist_seq,
-  func = NULL,
+  func = "mean",
   plot_doughnuts = TRUE,
   object_n = 1,
-  bg_layer = NULL
+  bg_layer = NULL,
+  z_dims = NULL
 )
 }
 \arguments{
@@ -23,7 +24,7 @@ values_within_dist_rast(
 Each value represents the outer radius of a doughnut. Must be unique and positive.}
 
 \item{func}{Summary function applied to raster values within each doughnut.
-Default is \code{NULL}, which returns raw cell values. Can be:
+Default is \code{"mean"}, which returns the average of cell values. Can be:
 \itemize{
 \item A character string naming a function supported by \code{exactextractr::exact_extract}
 (e.g., \code{"mean"}, \code{"sum"}, \code{"median"}).
@@ -37,6 +38,14 @@ Recommended to ensure buffering behaves as expected.}
 \code{plot_doughnuts = TRUE}. A single integer or vector of integers.}
 
 \item{bg_layer}{Background layer to plot along with the objects. Currently only accepts \code{terra::spatRaster}.}
+
+\item{z_dims}{The names of indices of the layers within the raster to extract.
+Ignored if only one layer in the raster. Default is \code{NULL}, where all
+layers are extracted. Can be provided as a numeric vector (which
+corresponds to the indices of the layers), a character vector (which
+corresponds to the names of the layers), or as a matrix. Similarly to the
+vector case, the matrix can be numeric or character, but allows for the
+layers extracted to be different for each observation.}
 }
 \value{
 A list with two elements:

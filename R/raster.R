@@ -160,7 +160,7 @@ doughnut_checker <- function(doughnut_out, # output of doughnut_builder
 #' @param dist_seq Numeric vector. Distances (in map units) for buffering each measurement point.
 #'   Each value represents the outer radius of a doughnut. Must be unique and positive.
 #' @param func Summary function applied to raster values within each doughnut.
-#'   Default is `NULL`, which returns raw cell values. Can be:
+#'   Default is \code{"mean"}, which returns the average of cell values. Can be:
 #'   \itemize{
 #'     \item A character string naming a function supported by \code{exactextractr::exact_extract}
 #'           (e.g., `"mean"`, `"sum"`, `"median"`).
@@ -171,6 +171,13 @@ doughnut_checker <- function(doughnut_out, # output of doughnut_builder
 #' @param object_n Integer. Row number of the measurement point to plot when
 #'   \code{plot_doughnuts = TRUE}. A single integer or vector of integers.
 #' @param bg_layer Background layer to plot along with the objects. Currently only accepts `terra::spatRaster`.
+#' @param z_dims The names of indices of the layers within the raster to extract.
+#'    Ignored if only one layer in the raster. Default is \code{NULL}, where all
+#'    layers are extracted. Can be provided as a numeric vector (which
+#'    corresponds to the indices of the layers), a character vector (which
+#'    corresponds to the names of the layers), or as a matrix. Similarly to the
+#'    vector case, the matrix can be numeric or character, but allows for the
+#'    layers extracted to be different for each observation.
 #'
 #' @return A list with two elements:
 #'   \describe{
@@ -204,11 +211,17 @@ doughnut_checker <- function(doughnut_out, # output of doughnut_builder
 #'
 #' @seealso \code{\link[exactextractr]{exact_extract}}, \code{\link[sf]{st_buffer}}, \code{\link[terra]{cellSize}}
 #' @export
-values_within_dist_rast <- function(x, y, dist_seq, func = NULL,
+values_within_dist_rast <- function(x, y, dist_seq, func = "mean",
                                     plot_doughnuts = TRUE, object_n = 1,
-                                    bg_layer = NULL) {
+                                    bg_layer = NULL, z_dims = NULL) {
 
   if(any(duplicated(dist_seq))) stop("Cannot have duplicates in 'dist_seq' parameter")
+  if(!is.null(z_dims) & !is.character(z_dims) & !is.numeric(z_dims) & !is.matrix(z_dims)){
+    stop("z_dims must either be NULL, a character or numeric vector, or a matrix")
+  } else {
+    .zdim_check(z_dims = z_dims, nr_x= nrow(x), nly_y = terra::nlyr(y),
+                nm_y = terra::names(y))
+  }
 
   # buffer sf object
   buff <- lapply(dist_seq, sf::st_buffer, x = x)
@@ -250,9 +263,44 @@ values_within_dist_rast <- function(x, y, dist_seq, func = NULL,
     val <- exactextractr::exact_extract(x = y,
                                         y = doughnuts,
                                         fun = func,
-                                        force_df = FALSE)
-    #convert to matrix
-    val <- matrix(val, nrow = nrow(x))
+                                        force_df = FALSE,
+                                        colname_fun = function(values, weights, fun_name, fun_value, nvalues, nweights) as.character(values))
+
+    if(terra::nlyr(y)>1){
+      if(is.null(z_dims)){
+        message("Extracting all layers of raster")
+        val <- do.call(cbind,lapply(val, function(v) matrix(v, nrow = nrow(x))))
+      } else if(is.vector(z_dims)) {
+        # str(colnames(val))
+        val <- val[,z_dims]
+        if(ncol(val) == 0){
+          stop("z_dims not matched to layer names")
+        }
+        val <- do.call(cbind,lapply(val, function(v) matrix(v, nrow = nrow(x))))
+      } else if(is.matrix(z_dims)){
+        if(nrow(z_dims) != nrow(x)){
+          stop(paste0("z_dims must be given as a matrix with number of rows",
+                      "equal to the number of rows of x."))
+        }
+        val <- as.matrix(val)
+        val2 <- replicate(length(dist_seq),matrix(NA, nrow = nrow(x), ncol = ncol(z_dims)),
+                          simplify = FALSE)
+        index <- 1
+        for(i in 1:length(dist_seq)){
+          for(j in 1:nrow(x)){
+            val2[[i]][j,] <- val[index,z_dims[j,]]
+            index <- index+1
+          }
+        }
+        val <- do.call(cbind, val2)
+
+      } else{
+        stop("z_dims format not recognised, must be either NULL, a vector or matrix")
+      }
+    } else {
+      #convert to matrix
+      val <- matrix(val, nrow = nrow(x))
+    }
 
     # extract area of each doughnut
     # Calculate area of the doughnuts
@@ -263,6 +311,9 @@ values_within_dist_rast <- function(x, y, dist_seq, func = NULL,
                                             fun = "sum",
                                             force_df = FALSE)
     areaval <- matrix(areaval, nrow = nrow(x))
+    if(terra::nlyr(y)>1){
+      areaval <- do.call(cbind, replicate(ncol(val)/ncol(areaval),areaval, simplify = FALSE))
+    }
 
     return(list(value = val, area = areaval))
 
@@ -297,6 +348,13 @@ values_within_dist_rast <- function(x, y, dist_seq, func = NULL,
 #'   visual verification. Highly recommended for error checking.
 #' @param object_n The measurement point that you want to plot separately. A single or vector of integers.
 #' @param bg_layer Background layer to plot along with the objects. Currently only accepts `terra::spatRaster`.
+#' @param z_dims The names of indices of the layers within the raster to extract.
+#'    Ignored if only one layer in the raster. Default is \code{NULL}, where all
+#'    layers are extracted. Can be provided as a numeric vector (which
+#'    corresponds to the indices of the layers), a character vector (which
+#'    corresponds to the names of the layers), or as a matrix. Similarly to the
+#'    vector case, the matrix can be numeric or character, but allows for the
+#'    layers extracted to be different for each observation.
 #'
 #' @details Internally, this function:
 #'   \enumerate{
@@ -325,6 +383,7 @@ values_within_dist_rast <- function(x, y, dist_seq, func = NULL,
 #' @export
 lg_rast <- function(x,
                     y,
+                    z_dims = NULL,
                     func = "mean",
                     dist_seq = NULL, mindist = NULL, maxdist = NULL, incdist = NULL,
                     plot_doughnuts = TRUE, object_n = 1,
@@ -357,7 +416,7 @@ lg_rast <- function(x,
   sumdist <- values_within_dist_rast(x=x, y=y, func=func, dist_seq = dist,
                                      plot_doughnuts = plot_doughnuts,
                                      object_n = object_n,
-                                     bg_layer = bg_layer)
+                                     bg_layer = bg_layer, z_dims = z_dims)
 
   # calculate value per area
   value_parea <-sumdist$value/sumdist$area
@@ -408,3 +467,44 @@ lg_rast <- function(x,
 #   }
 #   return(index)
 # }
+
+.zdim_check <- function(z_dims, nr_x, nly_y, nm_y){
+  if(is.matrix(z_dims)){
+    # print(nrow(z_dims))
+    # print(str(nr_x))
+    if(!isTRUE(all.equal(nrow(z_dims), nr_x))){
+      stop("Matrix-form z_dims must have number of rows equal to number of rows of x")
+    }
+    if(ncol(z_dims) > nly_y){
+      stop("Matrix-form z-dims must have fewer columns than layers present in y")
+    }
+    if(is.character(z_dims)){
+      if(!all(unique(z_dims) %in% nm_y)){
+        stop("values of z_dims must be within names of y")
+      }
+    } else if(is.numeric(z_dims)){
+      if(min(z_dims) < 1) stop("Values of z_dims must not go below 1")
+      if(max(z_dims) > nly_y) stop("Values of z_dims must not go above the number of layers of y")
+    }
+  } else {
+    if(is.numeric(z_dims)){
+      if(length(z_dims) < 2){
+        stop("z_dims must be a vector")
+      }
+      if(max(z_dims) > nly_y){
+        stop("Values of z_dims must not go above the number of layers of y")
+      }
+      if(min(z_dims) < 1){
+        stop("Values of z_dims must not go below 1")
+      }
+    }
+    if(is.character(z_dims)){
+      if(length(z_dims) < 2){
+        stop("z_dims must be a vector")
+      }
+      if(!all(z_dims %in% nm_y)){
+        stop("values of z_dims must be within names of y")
+      }
+    }
+  }
+}

@@ -10,7 +10,11 @@ lg_assembly(
   index_seq = NULL,
   minindex = NULL,
   maxindex = NULL,
-  incindex = NULL
+  incindex = NULL,
+  index2_seq = NULL,
+  minindex2 = NULL,
+  maxindex2 = NULL,
+  incindex2 = NULL
 )
 }
 \arguments{
@@ -25,6 +29,15 @@ lg_assembly(
 \item{maxindex}{Maximum index, ignored if \code{index_seq} specified}
 
 \item{incindex}{index increment, ignored if \code{index_seq} specified}
+
+\item{index2_seq}{Sequence of index values used to create the second index of
+the covariate matrix}
+
+\item{minindex2}{Minimum index for second index, ignored if \code{index2_seq} specified}
+
+\item{maxindex2}{Maximum index for second index, ignored if \code{index2_seq} specified}
+
+\item{incindex2}{index increment for second index, ignored if \code{index2_seq} specified}
 }
 \value{
 list
