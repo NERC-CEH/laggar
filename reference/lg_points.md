@@ -12,7 +12,10 @@ lg_points(
   bound_poly = NULL,
   mindist = NULL,
   maxdist = NULL,
-  incdist = NULL
+  incdist = NULL,
+  z_var = NULL,
+  z_seq = NULL,
+  z_labels = FALSE
 )
 ```
 
@@ -45,6 +48,20 @@ lg_points(
 - incdist:
 
   The distance increment, ignored if dist_seq is specified
+
+- z_var:
+
+  The name of a variable within y to split y by, to allow 3D models,
+  default is `NULL`, i.e. no splitting
+
+- z_seq:
+
+  The sequence of values to split `z_var` by, will be handed to cut()
+
+- z_labels:
+
+  The labels for the `z_var` split, by default `"FALSE"` and the output
+  is labelled as integers
 
 ## Value
 
