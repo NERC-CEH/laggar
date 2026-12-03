@@ -80,3 +80,55 @@ test_that("lg_points runs", {
   expect_false(any(is.na(res2[[3]])))
 })
 
+set.seed(100230)
+boundary <- sf::st_polygon(list(matrix(c(0,1000,1000,0,0,
+                                         0,0,1000,1000,0),ncol=2)))
+adults <- sf::st_as_sf(sf::st_sample(boundary, size = 1000))
+adults$size <- runif(nrow(adults), 1, 100)
+
+test_that("3D points data errors appropriately", {
+  expect_error(lg_points(seedtraps, adults,
+                         dist_seq = dist_seq, bound_poly = boundary,
+                         z_var = "Size", z_seq = seq(0,100,20)),
+               "must be the name of a column")
+  expect_error(lg_points(seedtraps, adults,
+                         dist_seq = dist_seq, bound_poly = boundary,
+                         z_var = "size"),
+               "Must supply z_seq")
+  expect_error(lg_points(seedtraps, adults,
+                         dist_seq = dist_seq, bound_poly = boundary,
+                         z_var = "size", z_seq = seq(1000,1100,20)),
+               "No non NA z_var values after cutting into categories")
+})
+
+test_that("3D points data runs", {
+  points <- lg_points(seedtraps, adults,
+                      dist_seq = dist_seq, bound_poly = NULL,
+                      z_var = "size", z_seq = seq(0,100,20))
+  expect_named(points, c("buffer_values", "buffer_area", "value_parea"))
+  expect_equal(dim(points$buffer_values), c(100,100))
+  expect_equal(points$buffer_area, NA)
+  expect_equal(points$value_parea, NA)
+
+  points_parea <- lg_points(seedtraps, adults,
+                            dist_seq = dist_seq, bound_poly = boundary,
+                            z_var = "size", z_seq = seq(0,100,20))
+  expect_named(points_parea, c("buffer_values", "buffer_area", "value_parea"))
+  expect_equal(dim(points_parea$buffer_values), c(100,100))
+  expect_equal(dim(points_parea$buffer_area), c(100,100))
+  expect_equal(dim(points_parea$value_parea), c(100,100))
+
+  lgr <- lg_assembly(response = nseeds,
+                     covariate = points_parea$value_parea,
+                     index_seq = dist_seq,
+                     index2_seq = 1:5)
+  expect_named(lgr, c("response", "covariate", "index1","index2"))
+  expect_length(lgr$response, 100)
+  expect_equal(dim(lgr$covariate), c(100,100))
+  expect_equal(dim(lgr$index1), c(100,100))
+  expect_equal(dim(lgr$index2), c(100,100))
+
+  pl <- lg_plot(lgr, index = "index1")
+  expect_s3_class(pl, "patchwork")
+  expect_length(pl, 4)
+})

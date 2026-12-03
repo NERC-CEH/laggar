@@ -29,6 +29,8 @@ library(ggplot2)
 library(mgcv)
 ```
 
+
+
 # Points data
 
 ## Simulate data
@@ -112,6 +114,59 @@ summary(modfit)
 plot(modfit)
 ```
 
+# 3D Points data
+
+## Simulate data
+
+```{r}
+adults <- st_sample(boundary, size = 1000)
+adults <- st_as_sf(adults)
+adults$Size <- runif(nrow(adults),1,100)
+```
+
+## Data prep
+
+```{r}
+points_parea <- lg_points(seedtraps, adults, 
+                          dist_seq = dist_seq, bound_poly = boundary,
+                          z_var = "Size", z_seq = seq(0,100,20))
+points_perha <- 1e4*points_parea$value_parea
+```
+
+
+Assemble into lagR object:
+
+```{r}
+lgr <- lg_assembly(response = nseeds, 
+                   covariate = points_perha, 
+                   index_seq = dist_seq,
+                   index2_seq = c(10,30,50,70,90))
+```
+
+Graphical checks:
+
+```{r, fig.dim = c(7,5)}
+lg_plot(lgr, index = "index1", 
+        widths = c(0.1,0.5,0.5,0.5))
+```
+
+
+
+## Model
+
+```{r}
+modfit <- gam(response ~ te(index1, index2, by = covariate),
+              data = lgr,
+              family = "poisson", method = "REML")
+```
+
+```{r}
+summary(modfit)
+```
+
+```{r}
+plot(modfit, scheme = 2)
+```
 
 # Raster data 
 
@@ -231,6 +286,7 @@ rast_sum <- lg_rast(x = seedtraps,
                     plot_doughnuts = TRUE, object_n = c(1, 10, 20), bg_layer = renv)
 ```
 
+Assemble into lagR object:
 
 ```{r}
 lgr <- lg_assembly(response = growth_rate, 
@@ -238,6 +294,7 @@ lgr <- lg_assembly(response = growth_rate,
                    index_seq = dist_seq, index2_seq = 1:7)
 ```
 
+Graphical checks (note the presence of two index matrices now):
 
 ```{r}
 lg_plot(lgr, index = "index1")

@@ -28,6 +28,13 @@ sum_within_dist <- function(x, y, bound_poly, dist){
 #' @param mindist The minimum distance, ignored if dist_seq is specified
 #' @param maxdist The maximum distance, ignored if dist_seq is specified
 #' @param incdist The distance increment, ignored if dist_seq is specified
+#' @param z_var The name of a variable within y to split y by, to allow 3D models,
+#'   default is \code{NULL}, i.e. no splitting
+#' @param z_seq The sequence of values to split \code{z_var} by, will be handed
+#'   to cut()
+#' @param z_labels The labels for the \code{z_var} split, by default
+#'   \code{"FALSE"} and the output is labelled as integers
+#'
 #'
 #' @returns list containing matrices of the number of points
 #'   (\code{buffer_values}), buffer area (\code{buffer_area}) and average number of
@@ -38,15 +45,16 @@ sum_within_dist <- function(x, y, bound_poly, dist){
 #' @export
 #'
 lg_points <- function(x, y, dist_seq = NULL, bound_poly = NULL,
-                      mindist = NULL, maxdist = NULL, incdist = NULL){
+                      mindist = NULL, maxdist = NULL, incdist = NULL,
+                      z_var = NULL, z_seq = NULL, z_labels = FALSE){
   # check if sf
   x <- .sf_conversion(x, "x")
   y <- .sf_conversion(y, "y")
 
   # check if points
-  if(!all(sf::st_geometry_type(x) == "POINT"))
+  if(!all(stats::na.omit(sf::st_geometry_type(x) == "POINT")))
     stop("x must be a sf object including only POINT geometries")
-  if(!all(sf::st_geometry_type(y) == "POINT"))
+  if(!all(stats::na.omit(sf::st_geometry_type(y) == "POINT")))
     stop("y must be a sf object including only POINT geometries")
 
   # check if bound_poly is sf and a single polygon class
@@ -57,9 +65,58 @@ lg_points <- function(x, y, dist_seq = NULL, bound_poly = NULL,
     if(sf::st_geometry_type(bound_poly) != "POLYGON")
       stop("bound_poly must be a sf object comprising a single polygon")
   }
+
+  if(!is.null(z_var)){
+    if(is.null(z_seq)){
+      stop("Must supply z_seq")
+    }
+    if(!z_var %in% colnames(y)){
+      stop("z_var must be the name of a column in y")
+    }
+    y$z_cat <- cut(x = y[[z_var]], breaks = z_seq, labels = z_labels)
+    if(isTRUE(anyNA(y$z_cat))){
+      if(all(is.na(y$z_cat))){
+        stop("No non NA z_var values after cutting into categories.")
+      }
+      warning(paste("NAs generated when cutting z_var, in total there are",
+                    sum(is.na(y$z_cat)),"NA values in z after cut."))
+    }
+    z_split <- TRUE
+  } else{
+    z_split <- FALSE
+  }
   # check if distance sequence makes sense
   dist <- .index_check(minindex = mindist, maxindex = maxdist,
                        incindex = incdist, index_seq = dist_seq)
+  if(isFALSE(z_split)){
+    sumdist <- .sumdist(dist = dist, x = x, y = y, bound_poly = bound_poly)
+    buffer_values <- sumdist$num_points
+    buffer_area <- sumdist$buffer_area
+    points_parea <- sumdist$points_parea
+  } else {
+    unique_zcat <- sort(unique(y$z_cat))
+    sumdist <- lapply(unique_zcat, function(zcat){
+      y2 <- y[y$z_cat == zcat,]
+      sumdist <- .sumdist(dist = dist, x = x, y = y2, bound_poly = bound_poly)
+      return(list(buffer_values = sumdist[["num_points"]],
+                  buffer_area = sumdist[["buffer_area"]],
+                  value_parea = sumdist[["points_parea"]]))
+    })
+    buffer_values <- do.call(cbind, lapply(sumdist, "[[", "buffer_values"))
+    buffer_area <- do.call(cbind, lapply(sumdist, "[[", "buffer_area"))
+    points_parea <- do.call(cbind, lapply(sumdist, "[[", "value_parea"))
+    if(is.null(bound_poly)){
+      buffer_area <- NA
+      points_parea <- NA
+    }
+  }
+
+  return(list(buffer_values = buffer_values,
+              buffer_area = buffer_area,
+              value_parea = points_parea))
+}
+
+.sumdist <- function(dist, x, y, bound_poly){
   sumdist <- lapply(dist, sum_within_dist, x = x, y = y, bound_poly = bound_poly)
   num_points <- sapply(sumdist, "[[", 1)
 
@@ -73,9 +130,7 @@ lg_points <- function(x, y, dist_seq = NULL, bound_poly = NULL,
     buffer_area <- NA
     points_parea <- NA
   }
-
-  return(list(buffer_values = num_points,
+  return(list(num_points = num_points,
               buffer_area = buffer_area,
-              value_parea = points_parea))
+              points_parea = points_parea))
 }
-

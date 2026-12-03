@@ -11,7 +11,10 @@ lg_points(
   bound_poly = NULL,
   mindist = NULL,
   maxdist = NULL,
-  incdist = NULL
+  incdist = NULL,
+  z_var = NULL,
+  z_seq = NULL,
+  z_labels = FALSE
 )
 }
 \arguments{
@@ -28,6 +31,15 @@ lg_points(
 \item{maxdist}{The maximum distance, ignored if dist_seq is specified}
 
 \item{incdist}{The distance increment, ignored if dist_seq is specified}
+
+\item{z_var}{The name of a variable within y to split y by, to allow 3D models,
+default is \code{NULL}, i.e. no splitting}
+
+\item{z_seq}{The sequence of values to split \code{z_var} by, will be handed
+to cut()}
+
+\item{z_labels}{The labels for the \code{z_var} split, by default
+\code{"FALSE"} and the output is labelled as integers}
 }
 \value{
 list containing matrices of the number of points
