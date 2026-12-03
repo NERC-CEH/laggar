@@ -11,6 +11,7 @@ values or aggregated summaries.
 lg_rast(
   x,
   y,
+  z_dims = NULL,
   func = "mean",
   dist_seq = NULL,
   mindist = NULL,
@@ -33,6 +34,16 @@ lg_rast(
 
   A `SpatRaster` object from the `terra` package representing the raster
   to summarize.
+
+- z_dims:
+
+  The names of indices of the layers within the raster to extract.
+  Ignored if only one layer in the raster. Default is `NULL`, where all
+  layers are extracted. Can be provided as a numeric vector (which
+  corresponds to the indices of the layers), a character vector (which
+  corresponds to the names of the layers), or as a matrix. Similarly to
+  the vector case, the matrix can be numeric or character, but allows
+  for the layers extracted to be different for each observation.
 
 - func:
 

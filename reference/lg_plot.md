@@ -27,6 +27,7 @@ lg_plot(
   response = "response",
   covariate = "covariate",
   index = "index",
+  index2 = "index2",
   widths = c(0.1, 0.5, 0.5),
   ...
 )
@@ -59,6 +60,11 @@ lg_plot(
 - widths:
 
   the widths of the different plots
+
+- index2:
+
+  string giving the name of the matrix-column with the second index
+  values in it
 
 ## Value
 

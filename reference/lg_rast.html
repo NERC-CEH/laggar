@@ -47,6 +47,7 @@ raster values within each buffer and returns raw values or aggregated summaries.
     <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">lg_rast</span><span class="op">(</span></span>
 <span>  <span class="va">x</span>,</span>
 <span>  <span class="va">y</span>,</span>
+<span>  z_dims <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  func <span class="op">=</span> <span class="st">"mean"</span>,</span>
 <span>  dist_seq <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  mindist <span class="op">=</span> <span class="cn">NULL</span>,</span>
@@ -70,6 +71,16 @@ convertible to <code>sf</code> via internal helper functions.</p></dd>
 <dt id="arg-y">y<a class="anchor" aria-label="anchor" href="#arg-y"></a></dt>
 <dd><p>A <code>SpatRaster</code> object from the <code>terra</code> package representing the raster
 to summarize.</p></dd>
+
+
+<dt id="arg-z-dims">z_dims<a class="anchor" aria-label="anchor" href="#arg-z-dims"></a></dt>
+<dd><p>The names of indices of the layers within the raster to extract.
+Ignored if only one layer in the raster. Default is <code>NULL</code>, where all
+layers are extracted. Can be provided as a numeric vector (which
+corresponds to the indices of the layers), a character vector (which
+corresponds to the names of the layers), or as a matrix. Similarly to the
+vector case, the matrix can be numeric or character, but allows for the
+layers extracted to be different for each observation.</p></dd>
 
 
 <dt id="arg-func">func<a class="anchor" aria-label="anchor" href="#arg-func"></a></dt>

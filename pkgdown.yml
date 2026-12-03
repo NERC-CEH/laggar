@@ -3,7 +3,7 @@ pkgdown: 2.2.1
 pkgdown_sha: ~
 articles:
   laggar: laggar.html
-last_built: 2026-11-02T13:52Z
+last_built: 2026-12-03T14:33Z
 urls:
   reference: https://nerc-ceh.github.io/laggar/reference
   article: https://nerc-ceh.github.io/laggar/articles

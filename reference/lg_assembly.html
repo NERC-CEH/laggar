@@ -44,7 +44,11 @@
 <span>  index_seq <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  minindex <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  maxindex <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  incindex <span class="op">=</span> <span class="cn">NULL</span></span>
+<span>  incindex <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  index2_seq <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  minindex2 <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  maxindex2 <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  incindex2 <span class="op">=</span> <span class="cn">NULL</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -74,6 +78,23 @@
 
 <dt id="arg-incindex">incindex<a class="anchor" aria-label="anchor" href="#arg-incindex"></a></dt>
 <dd><p>index increment, ignored if <code>index_seq</code> specified</p></dd>
+
+
+<dt id="arg-index-seq">index2_seq<a class="anchor" aria-label="anchor" href="#arg-index-seq"></a></dt>
+<dd><p>Sequence of index values used to create the second index of
+the covariate matrix</p></dd>
+
+
+<dt id="arg-minindex-">minindex2<a class="anchor" aria-label="anchor" href="#arg-minindex-"></a></dt>
+<dd><p>Minimum index for second index, ignored if <code>index2_seq</code> specified</p></dd>
+
+
+<dt id="arg-maxindex-">maxindex2<a class="anchor" aria-label="anchor" href="#arg-maxindex-"></a></dt>
+<dd><p>Maximum index for second index, ignored if <code>index2_seq</code> specified</p></dd>
+
+
+<dt id="arg-incindex-">incindex2<a class="anchor" aria-label="anchor" href="#arg-incindex-"></a></dt>
+<dd><p>index increment for second index, ignored if <code>index2_seq</code> specified</p></dd>
 
 </dl></div>
     <div class="section level2">

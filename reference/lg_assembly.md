@@ -11,7 +11,11 @@ lg_assembly(
   index_seq = NULL,
   minindex = NULL,
   maxindex = NULL,
-  incindex = NULL
+  incindex = NULL,
+  index2_seq = NULL,
+  minindex2 = NULL,
+  maxindex2 = NULL,
+  incindex2 = NULL
 )
 ```
 
@@ -40,6 +44,23 @@ lg_assembly(
 - incindex:
 
   index increment, ignored if `index_seq` specified
+
+- index2_seq:
+
+  Sequence of index values used to create the second index of the
+  covariate matrix
+
+- minindex2:
+
+  Minimum index for second index, ignored if `index2_seq` specified
+
+- maxindex2:
+
+  Maximum index for second index, ignored if `index2_seq` specified
+
+- incindex2:
+
+  index increment for second index, ignored if `index2_seq` specified
 
 ## Value
 
