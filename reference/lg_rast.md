@@ -19,7 +19,8 @@ lg_rast(
   incdist = NULL,
   plot_doughnuts = TRUE,
   object_n = 1,
-  bg_layer = NULL
+  bg_layer = NULL,
+  ...
 )
 ```
 
@@ -27,13 +28,11 @@ lg_rast(
 
 - x:
 
-  An object representing measurement points. Can be an `sf` object or
-  convertible to `sf` via internal helper functions.
+  `sf` object. Measurement points around which buffers will be created.
 
 - y:
 
-  A `SpatRaster` object from the `terra` package representing the raster
-  to summarize.
+  Raster object (`terra` SpatRaster). The raster to summarize.
 
 - z_dims:
 
@@ -47,11 +46,15 @@ lg_rast(
 
 - func:
 
-  Optional. A function or character string specifying how to summarize
-  raster values within each buffer. Accepts functions supported by
-  [`exactextractr::exact_extract`](https://isciences.gitlab.io/exactextractr/reference/exact_extract.html)
-  or a custom function that takes a numeric vector and returns a single
-  value.
+  Summary function applied to raster values within each doughnut.
+  Default is `"mean"`, which returns the average of cell values. Can be:
+
+  - A character string naming a function supported by
+    [`exactextractr::exact_extract`](https://isciences.gitlab.io/exactextractr/reference/exact_extract.html)
+    (e.g., `"mean"`, `"sum"`, `"median"`).
+
+  - A custom function that takes a numeric vector and returns a single
+    value.
 
 - dist_seq:
 
@@ -72,18 +75,22 @@ lg_rast(
 
 - plot_doughnuts:
 
-  Logical. If `TRUE`, plots the doughnut geometries for visual
-  verification. Highly recommended for error checking.
+  Logical. If `TRUE`, plots the doughnuts for visual verification.
+  Recommended to ensure buffering behaves as expected.
 
 - object_n:
 
-  The measurement point that you want to plot separately. A single or
-  vector of integers.
+  Integer. Row number of the measurement point to plot when
+  `plot_doughnuts = TRUE`. A single integer or vector of integers.
 
 - bg_layer:
 
   Background layer to plot along with the objects. Currently only
   accepts `terra::spatRaster`.
+
+- ...:
+
+  Other arguments passed to exactextractr::exact_extract()
 
 ## Value
 
