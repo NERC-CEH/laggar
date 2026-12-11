@@ -178,6 +178,7 @@ doughnut_checker <- function(doughnut_out, # output of doughnut_builder
 #'    corresponds to the names of the layers), or as a matrix. Similarly to the
 #'    vector case, the matrix can be numeric or character, but allows for the
 #'    layers extracted to be different for each observation.
+#' @param ... Other arguments passed to exactextractr::exact_extract()
 #'
 #' @return A list with two elements:
 #'   \describe{
@@ -213,7 +214,7 @@ doughnut_checker <- function(doughnut_out, # output of doughnut_builder
 #' @export
 values_within_dist_rast <- function(x, y, dist_seq, func = "mean",
                                     plot_doughnuts = TRUE, object_n = 1,
-                                    bg_layer = NULL, z_dims = NULL) {
+                                    bg_layer = NULL, z_dims = NULL, ...) {
 
   if(any(duplicated(dist_seq))) stop("Cannot have duplicates in 'dist_seq' parameter")
   if(!is.null(z_dims) & !is.character(z_dims) & !is.numeric(z_dims) & !is.matrix(z_dims)){
@@ -238,24 +239,6 @@ values_within_dist_rast <- function(x, y, dist_seq, func = "mean",
                      object_n = object_n, nobjects = nobjects, bg_layer = bg_layer)
   }
 
-  # if(is.null(func)) {
-  #
-  #   # extract raw values
-  #   # this handles edges i.e.won't count cells that aren't there
-  #   val <- exactextractr::exact_extract(x = y,
-  #                                       y = doughnuts,
-  #                                       fun = func,
-  #                                       include_xy = TRUE,
-  #                                       include_area = TRUE,
-  #                                       include_cols = c("ID"),
-  #                                       include_cell = FALSE)
-  #
-  #   val <- do.call(rbind, val)
-  #
-  #   return(list(value = val$value, area = val$area*val$coverage_fraction))
-  #
-  # } else
-
   if(inherits(func, "character") | inherits(func, "function")){
 
     # extract summary values by polygon
@@ -264,7 +247,8 @@ values_within_dist_rast <- function(x, y, dist_seq, func = "mean",
                                         y = doughnuts,
                                         fun = func,
                                         force_df = FALSE,
-                                        colname_fun = function(values, weights, fun_name, fun_value, nvalues, nweights) as.character(values))
+                                        colname_fun = function(values, weights, fun_name, fun_value, nvalues, nweights) as.character(values),
+                                        ...)
 
     if(terra::nlyr(y)>1){
       if(is.null(z_dims)){
@@ -309,7 +293,7 @@ values_within_dist_rast <- function(x, y, dist_seq, func = "mean",
     areaval <- exactextractr::exact_extract(x = area,
                                             y = doughnuts,
                                             fun = "sum",
-                                            force_df = FALSE)
+                                            force_df = FALSE, ...)
     areaval <- matrix(areaval, nrow = nrow(x))
     if(terra::nlyr(y)>1){
       areaval <- do.call(cbind, replicate(ncol(val)/ncol(areaval),areaval, simplify = FALSE))
@@ -331,30 +315,13 @@ values_within_dist_rast <- function(x, y, dist_seq, func = "mean",
 #' around a set of measurement points. It optionally applies a summary function to
 #' raster values within each buffer and returns raw values or aggregated summaries.
 #'
-#' @param x An object representing measurement points. Can be an `sf` object or
-#'   convertible to `sf` via internal helper functions.
-#' @param y A `SpatRaster` object from the `terra` package representing the raster
-#'   to summarize.
-#' @param func Optional. A function or character string specifying how to summarize
-#'   raster values within each buffer.
-#'   Accepts functions supported by `exactextractr::exact_extract` or a custom
-#'   function that takes a numeric vector and returns a single value.
+#' @inheritParams values_within_dist_rast
 #' @param dist_seq Optional numeric vector of buffer distances. If provided, overrides
 #'   `mindist`, `maxdist`, and `incdist`.
 #' @param mindist The minimum distance, ignored if dist_seq is specified
 #' @param maxdist The maximum distance, ignored if dist_seq is specified
 #' @param incdist The distance increment, ignored if dist_seq is specified
-#' @param plot_doughnuts Logical. If `TRUE`, plots the doughnut geometries for
-#'   visual verification. Highly recommended for error checking.
-#' @param object_n The measurement point that you want to plot separately. A single or vector of integers.
-#' @param bg_layer Background layer to plot along with the objects. Currently only accepts `terra::spatRaster`.
-#' @param z_dims The names of indices of the layers within the raster to extract.
-#'    Ignored if only one layer in the raster. Default is \code{NULL}, where all
-#'    layers are extracted. Can be provided as a numeric vector (which
-#'    corresponds to the indices of the layers), a character vector (which
-#'    corresponds to the names of the layers), or as a matrix. Similarly to the
-#'    vector case, the matrix can be numeric or character, but allows for the
-#'    layers extracted to be different for each observation.
+#' @param ... Other arguments passed to exactextractr::exact_extract()
 #'
 #' @details Internally, this function:
 #'   \enumerate{
@@ -387,7 +354,7 @@ lg_rast <- function(x,
                     func = "mean",
                     dist_seq = NULL, mindist = NULL, maxdist = NULL, incdist = NULL,
                     plot_doughnuts = TRUE, object_n = 1,
-                    bg_layer = NULL) {
+                    bg_layer = NULL, ...) {
 
   # convert x to sf
   x <- .sf_conversion(x, "x")
@@ -416,7 +383,7 @@ lg_rast <- function(x,
   sumdist <- values_within_dist_rast(x=x, y=y, func=func, dist_seq = dist,
                                      plot_doughnuts = plot_doughnuts,
                                      object_n = object_n,
-                                     bg_layer = bg_layer, z_dims = z_dims)
+                                     bg_layer = bg_layer, z_dims = z_dims, ...)
 
   # calculate value per area
   value_parea <-sumdist$value/sumdist$area

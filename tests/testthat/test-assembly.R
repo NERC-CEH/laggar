@@ -19,6 +19,26 @@ test_that("lg_assembly errors when expected", {
                            index_seq = seq(1,3,1),
                            covariate = matrix(rnorm(11*3),nrow=11)),
                "Response is entirely NAs")
+  expect_error(lg_assembly(response = seq(1,12),
+                           index_seq = seq(1,10,1),
+                           covariate = rbind(matrix(rnorm(11*9),nrow=11),NA),
+                           response_name = 1),
+               "response_name must be given")
+  expect_error(lg_assembly(response = seq(1,12),
+                           index_seq = seq(1,10,1),
+                           covariate = rbind(matrix(rnorm(11*9),nrow=11),NA),
+                           covariate_name = NA),
+               "covariate_name must be given")
+  expect_error(lg_assembly(response = seq(1,12),
+                           index_seq = seq(1,10,1),
+                           covariate = rbind(matrix(rnorm(11*9),nrow=11),NA),
+                           index_name = matrix(1:10,2)),
+               "index_name must be given")
+  expect_error(lg_assembly(response = seq(1,12),
+                           index_seq = seq(1,10,1),
+                           covariate = rbind(matrix(rnorm(11*9),nrow=11),NA),
+                           index2_name = TRUE),
+               "index2_name must be given")
 })
 
 test_that("lg_assembly handles NAs okay", {
@@ -39,21 +59,23 @@ test_that("lg_assembly handles NAs okay", {
   expect_message(
     lg1 <- lg_assembly(response = seq(1,12),
                        index_seq = seq(1,9,1),
-                       covariate = rbind(matrix(rnorm(11*9),nrow=11),NA)),
+                       covariate = rbind(matrix(rnorm(11*9),nrow=11),NA),
+                       index_name = "time"),
     "Removing rows where covariate matrix has NAs")
-  expect_named(lg1, c("response", "covariate", "index"))
+  expect_named(lg1, c("response", "covariate", "time"))
   expect_equal(lg1$response, seq(1,11))
-  expect_equal(dim(lg1$index), c(11,9))
+  expect_equal(dim(lg1$time), c(11,9))
   expect_equal(dim(lg1$covariate), c(11,9))
 
 
   expect_message(
     lg1 <- lg_assembly(response = c(seq(1,10),NA),
                        index_seq = seq(1,9,1),
-                       covariate = matrix(rnorm(11*9),nrow=11)),
+                       covariate = matrix(rnorm(11*9),nrow=11),
+                       response_name = "testing"),
     "Removing rows where response is NA")
-  expect_named(lg1, c("response", "covariate", "index"))
-  expect_equal(lg1$response, seq(1,10))
+  expect_named(lg1, c("testing", "covariate", "index"))
+  expect_equal(lg1$testing, seq(1,10))
   expect_equal(dim(lg1$index), c(10,9))
   expect_equal(dim(lg1$covariate), c(10,9))
 
@@ -78,7 +100,7 @@ test_that("index_check errors when expected", {
   expect_error(.index_check(NULL,NULL,NULL,index_seq = c(-5,2,3)),
                "must be greater than")
 })
-                  
+
 test_that("lg_assembly errors correctly", {
   expect_error(lg_assembly(c("abc","def"), matrix(1:20,nrow=4),
                            index_seq = 1:5),
@@ -111,11 +133,12 @@ test_that("lg_assembly handles NAs correctly", {
 
 
   expect_message(a2 <- lg_assembly(c(1,NA,NA,4), matrix(1:20, nrow=4),
-                                   index_seq = seq(1,5,1)),
+                                   index_seq = seq(1,5,1),
+                                   covariate_name = "fifty"),
                  "Removing rows where response is NA")
-  expect_named(a2, c("response", "covariate", "index"))
+  expect_named(a2, c("response", "fifty", "index"))
   expect_length(a2$response, 2)
-  expect_equal(dim(a2$covariate),c(2,5))
+  expect_equal(dim(a2$fifty),c(2,5))
   expect_equal(dim(a2$index),c(2,5))
 })
 

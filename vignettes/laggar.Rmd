@@ -29,6 +29,8 @@ library(ggplot2)
 library(mgcv)
 ```
 
+This vignette will first demonstrate the model on simulated data where the number of seedlings at measured plot locations is influenced by the density of adults surrounding them, this is described as points data throughout as the adult trees are supplied as a points shapefile. Following this we demonstrate the method using the same simulated seedling plot locations but with simulated raster data (e.g. temperature, soil variables, etc.) affecting seedling growth instead. 
+
 
 
 # Points data
@@ -101,7 +103,7 @@ lg_plot(lgr)
 ## Model
 
 ```{r}
-modfit <- gam(response ~ te(index, by = covariate, bs = "tp", k = 10),
+modfit <- gam(response ~ s(index, by = covariate, bs = "tp", k = 10),
               data = lgr,
               family = "poisson", method = "REML")
 ```
@@ -122,6 +124,22 @@ plot(modfit)
 adults <- st_sample(boundary, size = 1000)
 adults <- st_as_sf(adults)
 adults$Size <- runif(nrow(adults),1,100)
+```
+
+Now simulate number of seeds by using number of trees within distance (ignoring boundary effects of polygon for this):
+
+```{r}
+vshort_distance <- sum_within_dist(seedtraps, adults[adults$Size > 20,], boundary, 10)
+short_distance <- sum_within_dist(seedtraps, adults[adults$Size > 40,],  boundary, 25)
+medium_distance <- sum_within_dist(seedtraps, adults[adults$Size > 60,],  boundary, 75)
+long_distance <- sum_within_dist(seedtraps, adults[adults$Size > 80,], boundary, 125)
+vlong_distance <- sum_within_dist(seedtraps, adults[adults$Size > 80,], boundary, 200)
+
+total_pred <- -0.5*vshort_distance[[1]] + 1*short_distance[[1]] +
+  0.2*medium_distance[[1]] + 
+  0.05*long_distance[[1]] + 0.01*vlong_distance[[1]]
+
+nseeds <- rpois(100, total_pred)
 ```
 
 ## Data prep
@@ -224,20 +242,19 @@ dist_seq <- seq(20,200,20)
 Extract the summary values over the sequence of distances:
 
 ```{r}
-rast_sum <- lg_rast(x = seedtraps,
-                    y = renv,
-                    func = "mean",
-                    dist_seq = dist_seq, mindist = NULL, maxdist = NULL, incdist = NULL,
-                    plot_doughnuts = TRUE, object_n = c(1, 10, 20), bg_layer = renv)
+rast_sum <- lg_rast(x = seedtraps, y = renv, func = "mean",
+                    dist_seq = dist_seq,
+                    plot_doughnuts = TRUE, object_n = c(1, 10, 20),
+                    bg_layer = renv)
 
 ```
 
 
-Assemble into lagR object:
+Assemble into lagR object (note that we're using the buffer_values here as the mean over the area has already been taken during the extraction process):
 
 ```{r}
 lgr <- lg_assembly(response = growth_rate, 
-                   covariate = rast_sum$value_parea, 
+                   covariate = rast_sum$buffer_values, 
                    index_seq = dist_seq)
 ```
 
@@ -252,7 +269,7 @@ lg_plot(lgr)
 ## Model
 
 ```{r}
-modfit <- gam(response ~ te(index, by = covariate, bs = "tp", k = 10),
+modfit <- gam(response ~ s(index, by = covariate, bs = "tp", k = 10),
               data = lgr, method = "REML")
 ```
 
@@ -276,28 +293,63 @@ names(renv) <- names(r)
 ```
 
 
+Simulate a monotonically decreasing effect of the raster layer with increasing distance and time from the measurement point:
+
+```{r}
+val_distance <- values_within_dist_rast(seedtraps, renv[[1]], func = "mean",
+                                        dist_seq = c(50,100,150,200),
+                                        plot_doughnuts = FALSE)
+val_distance2 <- values_within_dist_rast(seedtraps, renv[[2]], func = "mean",
+                                        dist_seq = c(50,100,150,200),
+                                        plot_doughnuts = FALSE)
+val_distance3 <- values_within_dist_rast(seedtraps, renv[[3]], func = "mean",
+                                        dist_seq = c(50,100,150,200),
+                                        plot_doughnuts = FALSE)
+
+total_pred <- 1*val_distance$value[,1] +
+  0.8*val_distance$value[,2] + 
+  0.3*val_distance$value[,3] + 
+  0.01*val_distance$value[,3] + 
+  0.5*(1*val_distance2$value[,1] +
+         0.8*val_distance2$value[,2] + 
+         0.3*val_distance2$value[,3] + 
+         0.01*val_distance2$value[,3]) + 
+  0.2*(1*val_distance2$value[,1] +
+         0.8*val_distance2$value[,2] + 
+         0.3*val_distance2$value[,3] + 
+         0.01*val_distance2$value[,3])
+
+growth_rate <- rnorm(100, total_pred,0.25)
+
+```
+
+
+
 ## Data prep
 
 ```{r}
-rast_sum <- lg_rast(x = seedtraps,
-                    y = renv,
-                    func = "mean",
-                    dist_seq = dist_seq, mindist = NULL, maxdist = NULL, incdist = NULL,
-                    plot_doughnuts = TRUE, object_n = c(1, 10, 20), bg_layer = renv)
+rast_sum <- lg_rast(x = seedtraps, y = renv, 
+                    dist_seq = dist_seq, 
+                    plot_doughnuts = TRUE, object_n = c(1, 10, 20),
+                    bg_layer = renv[[1]])
 ```
 
-Assemble into lagR object:
+Assemble into lagR object, renaming the output to make it interpretable in this case study:
 
 ```{r}
 lgr <- lg_assembly(response = growth_rate, 
-                   covariate = rast_sum$value_parea, 
-                   index_seq = dist_seq, index2_seq = 1:7)
+                   covariate = rast_sum$buffer_values, 
+                   index_seq = dist_seq, index2_seq = 1:7,
+                   response_name = "growth", covariate_name = "temperature",
+                   index_name = "distance", index2_name = "time")
 ```
 
 Graphical checks (note the presence of two index matrices now):
 
 ```{r}
-lg_plot(lgr, index = "index1")
+lg_plot(lgr, response = "growth", covariate = "temperature",
+        index = "distance", index2 = "time", 
+        widths = c(0.1,0.5,0.5,0.5))
 ```
 
 
@@ -305,7 +357,7 @@ lg_plot(lgr, index = "index1")
 
 
 ```{r}
-modfit <- gam(response ~ te(index1, index2, by = covariate),
+modfit <- gam(growth ~ te(distance, time, by = temperature),
               data = lgr, method = "REML")
 ```
 

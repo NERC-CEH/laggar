@@ -31,6 +31,12 @@ test_that("raster data extraction works", {
                        plot_doughnuts = FALSE),
                "'func' must be of class 'character' or 'function'")
 
+
+  expect_error(lg_rast(x = seedtraps, y = renv, func = "mean",
+                       dist_seq = dist_seq[1:5], mindist = NULL, maxdist = NULL, incdist = NULL,
+                       plot_doughnuts = TRUE, bg_layer = matrix(1:10)),
+               "bg_layer to be anything other than 'SpatRaster'")
+
   expect_message(rast_sum <- lg_rast(x = seedtraps, y = renv,
                                      dist_seq = c(10,20), mindist = NULL, maxdist = NULL, incdist = NULL,
                                      plot_doughnuts = TRUE, bg_layer = renv),
@@ -102,6 +108,18 @@ test_that("3D data errors appropriately", {
                        dist_seq = dist_seq, mindist = NULL, maxdist = NULL, incdist = NULL,
                        plot_doughnuts = FALSE),
                "must not go above the number of layers")
+
+  expect_error(lg_rast(x = seedtraps, y = renv, func = "mean",
+                       z_dims = matrix(c("lyr.10","lyr.11","lyr.12"), nrow = 100,ncol=3),
+                       dist_seq = dist_seq, mindist = NULL, maxdist = NULL, incdist = NULL,
+                       plot_doughnuts = FALSE),
+               "must be within names of y")
+
+  expect_error(lg_rast(x = seedtraps, y = renv, func = "mean",
+                       z_dims = matrix(1:5, nrow = 100,ncol=10),
+                       dist_seq = dist_seq, mindist = NULL, maxdist = NULL, incdist = NULL,
+                       plot_doughnuts = FALSE),
+               "must have fewer columns than layers present")
 })
 
 test_that("3D raster data works with z_dim NULL", {
@@ -125,6 +143,7 @@ test_that("3D raster data works with z_dim NULL", {
   expect_length(lgr$response, 100)
   expect_equal(dim(lgr$covariate), c(100,70))
   expect_equal(dim(lgr$index1), c(100,70))
+  expect_equal(dim(lgr$index2), c(100,70))
 
   pl <- lg_plot(lgr, index = "index1")
   expect_s3_class(pl, "patchwork")
@@ -145,13 +164,19 @@ test_that("3D raster data works with z_dim numeric", {
   lgr <- lg_assembly(response = growth_rate,
                      covariate = rast_sum$value_parea,
                      index_seq = dist_seq,
-                     index2_seq = 1:5)
-  expect_named(lgr, c("response", "covariate", "index1","index2"))
-  expect_length(lgr$response, 100)
-  expect_equal(dim(lgr$covariate), c(100,50))
-  expect_equal(dim(lgr$index1), c(100,50))
+                     index2_seq = 1:5,
+                     response_name = "growth",
+                     covariate_name = "adults",
+                     index_name = "dist",
+                     index2_name = "DBH")
+  expect_named(lgr, c("growth", "adults", "dist","DBH"))
+  expect_length(lgr$growth, 100)
+  expect_equal(dim(lgr$adults), c(100,50))
+  expect_equal(dim(lgr$dist), c(100,50))
+  expect_equal(dim(lgr$DBH), c(100,50))
 
-  pl <- lg_plot(lgr, index = "index1")
+  pl <- lg_plot(lgr, response = "growth", covariate = "adults",
+                index = "dist", index2 = "DBH")
   expect_s3_class(pl, "patchwork")
   expect_length(pl, 4)
 })
@@ -176,6 +201,7 @@ test_that("3D raster data works with z_dim character", {
   expect_length(lgr$response, 100)
   expect_equal(dim(lgr$covariate), c(100,40))
   expect_equal(dim(lgr$index1), c(100,40))
+  expect_equal(dim(lgr$index2), c(100,40))
 
   pl <- lg_plot(lgr, index = "index1")
   expect_s3_class(pl, "patchwork")
@@ -186,11 +212,12 @@ test_that("3D raster data works with z_dim character", {
 test_that("3D raster data works with z_dim matrix", {
   z_dim <- matrix(rep(c(1:5,3:7),50),
                   nrow=100,ncol=5,byrow=TRUE)
-  rast_sum <- lg_rast(x = seedtraps,
+  expect_warning(rast_sum <- lg_rast(x = seedtraps,
                       y = renv,
                       func = "mean", z_dim = z_dim,
                       dist_seq = dist_seq, mindist = NULL, maxdist = NULL, incdist = NULL,
-                      plot_doughnuts = FALSE)
+                      plot_doughnuts = TRUE, bg_layer = renv),
+                 "has more than one layer")
   expect_named(rast_sum, c("buffer_values", "buffer_area", "value_parea"))
   expect_equal(dim(rast_sum$buffer_values), c(100,50))
   expect_equal(dim(rast_sum$buffer_area), c(100,50))
@@ -199,13 +226,16 @@ test_that("3D raster data works with z_dim matrix", {
   lgr <- lg_assembly(response = growth_rate,
                      covariate = rast_sum$value_parea,
                      index_seq = dist_seq,
-                     index2_seq = 1:5)
-  expect_named(lgr, c("response", "covariate", "index1","index2"))
+                     index2_seq = 1:5,
+                     index_name = "space",
+                     index2_name = "time")
+  expect_named(lgr, c("response", "covariate", "space","time"))
   expect_length(lgr$response, 100)
   expect_equal(dim(lgr$covariate), c(100,50))
-  expect_equal(dim(lgr$index1), c(100,50))
+  expect_equal(dim(lgr$space), c(100,50))
+  expect_equal(dim(lgr$time), c(100,50))
 
-  pl <- lg_plot(lgr, index = "index1")
+  pl <- lg_plot(lgr, index = "space", index2 = "time")
   expect_s3_class(pl, "patchwork")
   expect_length(pl, 4)
 })

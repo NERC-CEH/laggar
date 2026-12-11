@@ -15,15 +15,14 @@ lg_rast(
   incdist = NULL,
   plot_doughnuts = TRUE,
   object_n = 1,
-  bg_layer = NULL
+  bg_layer = NULL,
+  ...
 )
 }
 \arguments{
-\item{x}{An object representing measurement points. Can be an \code{sf} object or
-convertible to \code{sf} via internal helper functions.}
+\item{x}{\code{sf} object. Measurement points around which buffers will be created.}
 
-\item{y}{A \code{SpatRaster} object from the \code{terra} package representing the raster
-to summarize.}
+\item{y}{Raster object (\code{terra} SpatRaster). The raster to summarize.}
 
 \item{z_dims}{The names of indices of the layers within the raster to extract.
 Ignored if only one layer in the raster. Default is \code{NULL}, where all
@@ -33,10 +32,13 @@ corresponds to the names of the layers), or as a matrix. Similarly to the
 vector case, the matrix can be numeric or character, but allows for the
 layers extracted to be different for each observation.}
 
-\item{func}{Optional. A function or character string specifying how to summarize
-raster values within each buffer.
-Accepts functions supported by \code{exactextractr::exact_extract} or a custom
-function that takes a numeric vector and returns a single value.}
+\item{func}{Summary function applied to raster values within each doughnut.
+Default is \code{"mean"}, which returns the average of cell values. Can be:
+\itemize{
+\item A character string naming a function supported by \code{exactextractr::exact_extract}
+(e.g., \code{"mean"}, \code{"sum"}, \code{"median"}).
+\item A custom function that takes a numeric vector and returns a single value.
+}}
 
 \item{dist_seq}{Optional numeric vector of buffer distances. If provided, overrides
 \code{mindist}, \code{maxdist}, and \code{incdist}.}
@@ -47,12 +49,15 @@ function that takes a numeric vector and returns a single value.}
 
 \item{incdist}{The distance increment, ignored if dist_seq is specified}
 
-\item{plot_doughnuts}{Logical. If \code{TRUE}, plots the doughnut geometries for
-visual verification. Highly recommended for error checking.}
+\item{plot_doughnuts}{Logical. If \code{TRUE}, plots the doughnuts for visual verification.
+Recommended to ensure buffering behaves as expected.}
 
-\item{object_n}{The measurement point that you want to plot separately. A single or vector of integers.}
+\item{object_n}{Integer. Row number of the measurement point to plot when
+\code{plot_doughnuts = TRUE}. A single integer or vector of integers.}
 
 \item{bg_layer}{Background layer to plot along with the objects. Currently only accepts \code{terra::spatRaster}.}
+
+\item{...}{Other arguments passed to exactextractr::exact_extract()}
 }
 \value{
 A list with three elements:

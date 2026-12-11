@@ -12,7 +12,8 @@ values_within_dist_rast(
   plot_doughnuts = TRUE,
   object_n = 1,
   bg_layer = NULL,
-  z_dims = NULL
+  z_dims = NULL,
+  ...
 )
 }
 \arguments{
@@ -46,6 +47,8 @@ corresponds to the indices of the layers), a character vector (which
 corresponds to the names of the layers), or as a matrix. Similarly to the
 vector case, the matrix can be numeric or character, but allows for the
 layers extracted to be different for each observation.}
+
+\item{...}{Other arguments passed to exactextractr::exact_extract()}
 }
 \value{
 A list with two elements:

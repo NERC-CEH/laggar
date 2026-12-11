@@ -11,6 +11,15 @@
 #' @param minindex2 Minimum index for second index, ignored if \code{index2_seq} specified
 #' @param maxindex2 Maximum index for second index, ignored if \code{index2_seq} specified
 #' @param incindex2 index increment for second index, ignored if \code{index2_seq} specified
+#' @param response_name The name of the response variable in the resulting list,
+#'   by default \code{NULL} i.e. "response"
+#' @param covariate_name The name of the covariate matrix in the resulting list,
+#'   by default \code{NULL} i.e. "covariate"
+#' @param index_name The name of the index matrix in the resulting list,
+#'   by default \code{NULL} i.e. "index" in the case of one indexing matrix and
+#'   "index1" in the case of two matrices
+#' @param index2_name The name of the second index matrix in the resulting list,
+#'   by default \code{NULL} i.e. "index2" (if present)
 #'
 #' @returns list
 #' @export
@@ -19,7 +28,17 @@ lg_assembly <- function(response, covariate,
                         index_seq = NULL,
                         minindex = NULL, maxindex = NULL, incindex = NULL,
                         index2_seq = NULL,
-                        minindex2 = NULL, maxindex2 = NULL, incindex2 = NULL){
+                        minindex2 = NULL, maxindex2 = NULL, incindex2 = NULL,
+                        response_name = NULL, covariate_name = NULL,
+                        index_name = NULL, index2_name = NULL){
+  if(!(is.null(response_name) | is.character(response_name)))
+    stop("response_name must be given as NULL or as a character")
+  if(!(is.null(covariate_name) | is.character(covariate_name)))
+    stop("covariate_name must be given as NULL or as a character")
+  if(!(is.null(index_name) | is.character(index_name)))
+    stop("index_name must be given as NULL or as a character")
+  if(!(is.null(index2_name) | is.character(index2_name)))
+    stop("index2_name must be given as NULL or as a character")
   index <- .index_check(minindex = minindex, maxindex = maxindex,
                         incindex = incindex, index_seq = index_seq)
   if(any(c(is.null(minindex2),is.null(maxindex2),is.null(incindex2))) & is.null(index2_seq)){
@@ -102,8 +121,19 @@ lg_assembly <- function(response, covariate,
                       covariate = covariate,
                       index1 = index_matrix1,
                       index2 = index_matrix2)
+    if(!is.null(index2_name)){
+      names(data_list)[4] <- index2_name
+    }
   }
-
+  if(!is.null(response_name)){
+    names(data_list)[1] <- response_name
+  }
+  if(!is.null(covariate_name)){
+    names(data_list)[2] <- covariate_name
+  }
+  if(!is.null(index_name)){
+    names(data_list)[3] <- index_name
+  }
 
 
   return(data_list)
