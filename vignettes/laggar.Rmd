@@ -116,7 +116,7 @@ summary(modfit)
 plot(modfit)
 ```
 
-# 3D Points data
+# 2D Points data
 
 ## Simulate data
 
@@ -282,7 +282,7 @@ plot(modfit)
 ```
 
 
-# 3D Raster data
+# 2D Raster data
 
 ## Simulate data
 
