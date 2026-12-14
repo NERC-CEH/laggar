@@ -147,7 +147,7 @@ plot(modfit)
 
 ![](laggar_files/figure-html/unnamed-chunk-11-1.png)
 
-## 3D Points data
+## 2D Points data
 
 ### Simulate data
 
@@ -392,7 +392,7 @@ plot(modfit)
 
 ![](laggar_files/figure-html/unnamed-chunk-28-1.png)
 
-## 3D Raster data
+## 2D Raster data
 
 ### Simulate data
 
